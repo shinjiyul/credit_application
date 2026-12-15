@@ -1142,7 +1142,7 @@ function setScoreField(tr, { value = '', placeholder = '자동 입력' } = {}) {
   const scoreInput = tr.querySelector('.score-input');
   scoreInput.value       = value;
   scoreInput.placeholder = placeholder;
-  onScoreInput(scoreInput);   // 점수 → 등급 자동 변환(서울대 제외)
+  onScoreInput(scoreInput);   // 점수 → 등급 자동 변환(서울대 포함 전체)
 }
 
 function showScoreMsg(text, isError) {
@@ -1178,10 +1178,6 @@ async function fetchScore(tr) {
       setScoreField(tr, { value: json.score });
       if (json.credits !== '' && json.credits != null) {
         tr.querySelector('.auto-credits').value = json.credits;   // 취득학점은 시트(C열) 값 우선
-      }
-      // 서울대는 등급 수기 입력란 → 조회된 등급이 있으면 채움
-      if (tr.querySelector('.auto-univ').value === '서울대학교' && json.grade) {
-        tr.querySelector('.grade-input-auto').value = json.grade;
       }
       showScoreMsg('');
     } else {
@@ -1256,29 +1252,19 @@ document.getElementById('studentId').addEventListener('change', refetchAllScores
 document.getElementById('name').addEventListener('change', refetchAllScores);
 
 function updateGradeField(tr, univ) {
+  // 모든 대학(서울대 포함) 평가등급은 평가점수로 자동 계산 — 수기 입력 불가
   const gradeInput = tr.querySelector('.grade-input-auto');
   if (!gradeInput) return;
-  const isSNU = univ === '서울대학교';
-  if (isSNU) {
-    gradeInput.readOnly = false;
-    gradeInput.style.background = '';
-    gradeInput.style.color = '';
-    gradeInput.placeholder = '직접 입력';
-  } else {
-    gradeInput.readOnly = true;
-    gradeInput.style.background = 'var(--gray-100)';
-    gradeInput.style.color = 'var(--gray-700)';
-    gradeInput.placeholder = '-';
-  }
+  gradeInput.readOnly = true;
+  gradeInput.style.background = 'var(--gray-100)';
+  gradeInput.style.color = 'var(--gray-700)';
+  gradeInput.placeholder = '-';
 }
 
 function onScoreInput(input) {
   const tr = input.closest('tr');
-  const univ = tr.querySelector('.auto-univ')?.value || '';
   const gradeInput = tr.querySelector('.grade-input-auto');
   if (!gradeInput) return;
-  // 서울대는 수기 입력이므로 자동 계산 안 함
-  if (univ === '서울대학교') return;
   gradeInput.value = scoreToGrade(input.value);
 }
 
